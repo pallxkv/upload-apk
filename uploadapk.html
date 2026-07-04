@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>APK Builder — Compile Android Project Otomatis</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #0a0e17;
+  --panel: rgba(255, 255, 255, 0.04);
+  --panel-border: rgba(255, 255, 255, 0.09);
+  --text: #e7ebf3;
+  --muted: #8992a6;
+  --teal: #2dd4bf;
+  --violet: #8b5cf6;
+  --amber: #f5b942;
+  --red: #f16565;
+  --green: #34d399;
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+.bg-glow {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.25;
+  z-index: -1;
+  pointer-events: none;
+}
+.bg-glow-1 {
+  width: 560px; height: 560px;
+  background: var(--teal);
+  top: -180px; left: -120px;
+  animation: drift1 22s ease-in-out infinite alternate;
+}
+.bg-glow-2 {
+  width: 620px; height: 620px;
+  background: var(--violet);
+  bottom: -220px; right: -160px;
+  animation: drift2 26s ease-in-out infinite alternate;
+}
+@keyframes drift1 { to { transform: translate(60px, 40px); } }
+@keyframes drift2 { to { transform: translate(-50px, -30px); } }
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 40px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  color: var(--bg);
+  background: linear-gradient(135deg, var(--teal), var(--violet));
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 9px;
+  font-size: 16px;
+}
+.brand-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.tabs { display: flex; gap: 6px; background: var(--panel); border: 1px solid var(--panel-border); padding: 4px; border-radius: 12px; }
+.tab-btn {
+  background: transparent; border: none; color: var(--muted);
+  font-family: 'Inter', sans-serif; font-weight: 600; font-size: 14px;
+  padding: 8px 18px; border-radius: 9px; cursor: pointer;
+  transition: all 0.2s ease;
+}
+.tab-btn.active { background: linear-gradient(135deg, rgba(45,212,191,0.18), rgba(139,92,246,0.18)); color: var(--text); }
+.tab-btn:hover { color: var(--text); }
+
+.container { max-width: 860px; margin: 0 auto; padding: 20px 24px 60px; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; animation: fadeUp 0.4s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.card {
+  border-radius: var(--radius);
+  padding: 28px;
+  margin-bottom: 20px;
+}
+.glass {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+}
+
+.dropzone {
+  text-align: center;
+  padding: 56px 28px;
+  cursor: pointer;
+  border: 1.5px dashed var(--panel-border);
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.15s ease;
+}
+.dropzone.dragover {
+  border-color: var(--teal);
+  background: rgba(45, 212, 191, 0.06);
+  transform: scale(1.005);
+}
+.upload-icon {
+  width: 56px; height: 56px; margin: 0 auto 18px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  background: linear-gradient(135deg, rgba(45,212,191,0.2), rgba(139,92,246,0.2));
+  color: var(--teal);
+}
+.dropzone h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px; margin: 0 0 8px;
+}
+.muted { color: var(--muted); font-size: 14px; }
+.small-text { font-size: 12.5px; }
+
+.btn {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600; font-size: 14px;
+  padding: 10px 20px; border-radius: 10px;
+  border: none; cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+.btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.btn:active { transform: translateY(0); }
+.btn-primary {
+  margin-top: 18px;
+  background: linear-gradient(135deg, var(--teal), var(--violet));
+  color: #06121a;
+}
+.btn-success { background: var(--green); color: #06241a; }
+.btn-outline { background: transparent; border: 1px solid var(--panel-border); color: var(--text); }
+.btn-ghost { background: rgba(255,255,255,0.06); color: var(--text); }
+
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.progress-bar {
+  height: 8px; border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+  margin: 10px 0;
+}
+.progress-bar.large { height: 10px; }
+.progress-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--teal), var(--violet));
+  background-size: 200% 100%;
+  animation: shimmer 2.2s linear infinite;
+  transition: width 0.35s ease;
+  border-radius: 999px;
+}
+@keyframes shimmer { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }
+
+.status-line { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.status-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 4px rgba(245,185,66,0.15);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.status-dot.success { background: var(--green); box-shadow: 0 0 0 4px rgba(52,211,153,0.15); animation: none; }
+.status-dot.failed { background: var(--red); box-shadow: 0 0 0 4px rgba(241,101,101,0.15); animation: none; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+.section-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px; margin: 22px 0 10px;
+  color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+
+.terminal {
+  background: #060a12;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 16px;
+  height: 320px;
+  overflow-y: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #a8f0d6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+.terminal::-webkit-scrollbar { width: 8px; }
+.terminal::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 8px; }
+
+.actions { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+
+.hidden { display: none !important; }
+
+.table-wrap { overflow-x: auto; margin-top: 12px; }
+.history-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.history-table th {
+  text-align: left; color: var(--muted); font-weight: 600;
+  padding: 10px 12px; border-bottom: 1px solid var(--panel-border);
+  font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.history-table td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; }
+.badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+}
+.badge-success { background: rgba(52,211,153,0.15); color: var(--green); }
+.badge-failed { background: rgba(241,101,101,0.15); color: var(--red); }
+.badge-building, .badge-queued, .badge-extracting, .badge-validating { background: rgba(245,185,66,0.15); color: var(--amber); }
+.badge-expired { background: rgba(255,255,255,0.08); color: var(--muted); }
+
+.icon-btn {
+  background: transparent; border: none; color: var(--teal);
+  cursor: pointer; font-size: 13px; font-weight: 600; margin-right: 10px;
+}
+.icon-btn:hover { text-decoration: underline; }
+
+.footer { text-align: center; padding: 30px 20px; font-size: 12.5px; }
+
+.banner {
+  background: rgba(245,185,66,0.08);
+  border: 1px solid rgba(245,185,66,0.3);
+  color: #f5d99a;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+.banner code { background: rgba(0,0,0,0.25); padding: 1px 6px; border-radius: 5px; }
+
+@media (max-width: 640px) {
+  .topbar { padding: 16px 18px; flex-direction: column; gap: 14px; }
+  .container { padding: 10px 14px 40px; }
+  .dropzone { padding: 40px 16px; }
+}
+</style>
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">▲</span>
+      <span class="brand-name">APK Builder</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="build">Build</button>
+      <button class="tab-btn" data-tab="history">Riwayat</button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <div id="apiBanner" class="banner hidden">
+      ⚠ Tidak terhubung ke backend di <code id="apiBaseLabel"></code>. Upload &amp; build nyata butuh
+      server APK Builder (Node.js + Docker) berjalan di alamat ini. Halaman tetap bisa dibuka untuk melihat UI.
+    </div>
+
+    <!-- ===================== BUILD TAB ===================== -->
+    <section id="tab-build" class="tab-panel active">
+
+      <div id="dropzone" class="card glass dropzone">
+        <input type="file" id="fileInput" accept=".zip" hidden />
+        <div class="dropzone-content">
+          <div class="upload-icon">⬆</div>
+          <h2>Drag &amp; drop project ZIP di sini</h2>
+          <p class="muted">atau klik untuk memilih file — struktur Gradle/Android project, maks. <span id="maxSizeLabel">250MB</span></p>
+          <button class="btn btn-primary" id="browseBtn">Pilih File</button>
+        </div>
+      </div>
+
+      <div id="uploadProgressCard" class="card glass hidden">
+        <div class="row-between">
+          <span id="uploadFileName">-</span>
+          <span id="uploadPercent">0%</span>
+        </div>
+        <div class="progress-bar"><div id="uploadProgressFill" class="progress-fill"></div></div>
+      </div>
+
+      <div id="buildCard" class="card glass hidden">
+        <div class="row-between">
+          <div class="status-line">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Menunggu...</span>
+          </div>
+          <span id="etaText" class="muted"></span>
+        </div>
+
+        <div class="progress-bar large">
+          <div id="buildProgressFill" class="progress-fill"></div>
+        </div>
+        <div class="row-between small-text">
+          <span id="buildProgressPercent">0%</span>
+          <span id="buildId" class="muted"></span>
+        </div>
+
+        <h3 class="section-title">Log Build</h3>
+        <pre id="logTerminal" class="terminal"></pre>
+
+        <div id="resultActions" class="actions hidden">
+          <button id="downloadApkBtn" class="btn btn-success">⬇ Download APK</button>
+          <button id="downloadLogBtn" class="btn btn-outline">⬇ Download Log</button>
+          <button id="newBuildBtn" class="btn btn-ghost">+ Build Baru</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================== HISTORY TAB ===================== -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card glass">
+        <div class="row-between">
+          <h2>Riwayat Build</h2>
+          <button id="refreshHistoryBtn" class="btn btn-outline">⟳ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Status</th>
+                <th>Durasi</th>
+                <th>Dibuat</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+        <p class="muted small-text">Project &amp; APK otomatis dihapus setelah periode retensi (default beberapa jam) demi keamanan &amp; efisiensi ruang.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer muted">
+    APK Builder — build Android project menjadi APK secara otomatis di dalam container terisolasi.
+  </footer>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+  // ============================================================
+  // KONFIGURASI: arahkan ke alamat backend APK Builder Anda.
+  // Default: origin halaman ini sendiri (cocok kalau file ini
+  // dibuka lewat server yang sama, misal disajikan oleh Express).
+  // Ganti manual kalau backend ada di domain/port lain, contoh:
+  //   const API_BASE = 'https://api.apkbuilder.saya.com/api';
+  // ============================================================
+  const API_BASE = window.location.origin + '/api';
+  const SOCKET_URL = window.location.origin;
+
+  let socket;
+  try {
+    socket = io(SOCKET_URL, { reconnectionAttempts: 3, timeout: 4000 });
+  } catch (e) {
+    socket = null;
+  }
+
+  // ---------- Backend connectivity check ----------
+  const apiBanner = document.getElementById('apiBanner');
+  document.getElementById('apiBaseLabel').textContent = API_BASE;
+  fetch(`${API_BASE}/health`).catch(() => apiBanner.classList.remove('hidden'));
+  if (socket) {
+    socket.on('connect_error', () => apiBanner.classList.remove('hidden'));
+  } else {
+    apiBanner.classList.remove('hidden');
+  }
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      if (btn.dataset.tab === 'history') loadHistory();
+    });
+  });
+
+  // ---------- Elements ----------
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const browseBtn = document.getElementById('browseBtn');
+
+  const uploadProgressCard = document.getElementById('uploadProgressCard');
+  const uploadFileName = document.getElementById('uploadFileName');
+  const uploadPercent = document.getElementById('uploadPercent');
+  const uploadProgressFill = document.getElementById('uploadProgressFill');
+
+  const buildCard = document.getElementById('buildCard');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const etaText = document.getElementById('etaText');
+  const buildProgressFill = document.getElementById('buildProgressFill');
+  const buildProgressPercent = document.getElementById('buildProgressPercent');
+  const buildIdLabel = document.getElementById('buildId');
+  const logTerminal = document.getElementById('logTerminal');
+  const resultActions = document.getElementById('resultActions');
+  const downloadApkBtn = document.getElementById('downloadApkBtn');
+  const downloadLogBtn = document.getElementById('downloadLogBtn');
+  const newBuildBtn = document.getElementById('newBuildBtn');
+
+  let currentBuildId = null;
+
+  // ---------- Drag & Drop ----------
+  browseBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+  dropzone.addEventListener('click', () => fileInput.click());
+
+  ['dragenter', 'dragover'].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); })
+  );
+  ['dragleave', 'drop'].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); })
+  );
+  dropzone.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files[0];
+    if (file) uploadFile(file);
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) uploadFile(fileInput.files[0]);
+  });
+
+  function resetBuildUI() {
+    currentBuildId = null;
+    logTerminal.textContent = '';
+    buildProgressFill.style.width = '0%';
+    buildProgressPercent.textContent = '0%';
+    resultActions.classList.add('hidden');
+    buildCard.classList.add('hidden');
+    uploadProgressCard.classList.add('hidden');
+    fileInput.value = '';
+  }
+  newBuildBtn.addEventListener('click', resetBuildUI);
+
+  function uploadFile(file) {
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+      alert('Hanya file .zip yang diperbolehkan.');
+      return;
+    }
+
+    resultActions.classList.add('hidden');
+    buildCard.classList.add('hidden');
+    logTerminal.textContent = '';
+
+    uploadProgressCard.classList.remove('hidden');
+    uploadFileName.textContent = file.name;
+    uploadPercent.textContent = '0%';
+    uploadProgressFill.style.width = '0%';
+
+    const formData = new FormData();
+    formData.append('project', file);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_BASE}/upload`);
+
+    xhr.upload.addEventListener('progress', (e) => {
+      if (!e.lengthComputable) return;
+      const pct = Math.round((e.loaded / e.total) * 100);
+      uploadPercent.textContent = `${pct}%`;
+      uploadProgressFill.style.width = `${pct}%`;
+    });
+
+    xhr.onload = () => {
+      let data;
+      try { data = JSON.parse(xhr.responseText); } catch (e) { data = {}; }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        uploadProgressCard.classList.add('hidden');
+        startWatchingBuild(data.buildId);
+      } else {
+        uploadProgressCard.classList.add('hidden');
+        const detail = (data.details || []).join('\n');
+        alert(`Upload/validasi gagal:\n${data.error || 'Unknown error'}\n${detail}`);
+      }
+    };
+
+    xhr.onerror = () => {
+      uploadProgressCard.classList.add('hidden');
+      alert('Tidak bisa menghubungi backend di ' + API_BASE + '. Pastikan server APK Builder berjalan.');
+    };
+
+    xhr.send(formData);
+  }
+
+  // ---------- Realtime build watching via Socket.io ----------
+  function startWatchingBuild(buildId) {
+    currentBuildId = buildId;
+    buildCard.classList.remove('hidden');
+    buildIdLabel.textContent = `ID: ${buildId.slice(0, 8)}`;
+    setStatusUI({ status: 'queued', progress: 0 });
+    if (socket) socket.emit('subscribe', buildId);
+  }
+
+  if (socket) {
+    socket.on('status', (build) => {
+      if (!build || build.id !== currentBuildId) return;
+      setStatusUI(build);
+    });
+
+    socket.on('log', ({ text }) => {
+      logTerminal.textContent += text;
+      logTerminal.scrollTop = logTerminal.scrollHeight;
+    });
+
+    socket.on('progress', ({ progress }) => {
+      buildProgressFill.style.width = `${progress}%`;
+      buildProgressPercent.textContent = `${progress}%`;
+    });
+  }
+
+  const STATUS_LABELS = {
+    queued: 'Menunggu antrian...',
+    validating: 'Memvalidasi struktur project...',
+    extracting: 'Mengekstrak project...',
+    building: 'Sedang build dengan Gradle...',
+    success: 'Build berhasil ✓',
+    failed: 'Build gagal ✗',
+    expired: 'Sudah dihapus (retensi terlampaui)',
+  };
+
+  function setStatusUI(build) {
+    statusText.textContent = STATUS_LABELS[build.status] || build.status;
+    statusDot.className = 'status-dot';
+    if (build.status === 'success') statusDot.classList.add('success');
+    if (build.status === 'failed') statusDot.classList.add('failed');
+
+    if (build.eta_seconds) {
+      etaText.textContent = `Estimasi: ~${build.eta_seconds}s`;
+    } else {
+      etaText.textContent = '';
+    }
+
+    if (typeof build.progress === 'number') {
+      buildProgressFill.style.width = `${build.progress}%`;
+      buildProgressPercent.textContent = `${build.progress}%`;
+    }
+
+    if (build.status === 'success' || build.status === 'failed') {
+      resultActions.classList.remove('hidden');
+      downloadApkBtn.style.display = build.status === 'success' ? 'inline-flex' : 'none';
+      downloadApkBtn.onclick = () => window.location.assign(`${API_BASE}/build/${build.id}/download`);
+      downloadLogBtn.onclick = () => window.location.assign(`${API_BASE}/build/${build.id}/log`);
+    }
+  }
+
+  // ---------- History tab ----------
+  async function loadHistory() {
+    const tbody = document.getElementById('historyBody');
+    tbody.innerHTML = `<tr><td colspan="5" class="muted">Memuat...</td></tr>`;
+    try {
+      const res = await fetch(`${API_BASE}/history`);
+      const data = await res.json();
+      if (!data.builds || data.builds.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="muted">Belum ada riwayat build.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.builds.map(rowForBuild).join('');
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="5" class="muted">Gagal memuat riwayat (backend tidak terhubung).</td></tr>`;
+    }
+  }
+
+  function rowForBuild(b) {
+    const created = new Date(b.created_at).toLocaleString('id-ID');
+    const duration = b.duration_seconds ? `${b.duration_seconds}s` : '-';
+    let actions = '';
+    if (b.status === 'success') {
+      actions += `<button class="icon-btn" onclick="window.location.assign('${API_BASE}/build/${b.id}/download')">Download APK</button>`;
+    }
+    if (b.log_path || b.status === 'failed') {
+      actions += `<button class="icon-btn" onclick="window.location.assign('${API_BASE}/build/${b.id}/log')">Log</button>`;
+    }
+    if (!actions) actions = '<span class="muted">-</span>';
+
+    return `
+      <tr>
+        <td>${escapeHtml(b.original_filename || '-')}</td>
+        <td><span class="badge badge-${b.status}">${b.status}</span></td>
+        <td>${duration}</td>
+        <td>${created}</td>
+        <td>${actions}</td>
+      </tr>`;
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  document.getElementById('refreshHistoryBtn').addEventListener('click', loadHistory);
+  </script>
+</body>
+</html>
